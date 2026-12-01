@@ -379,7 +379,7 @@ const mastered=u=>STATS[u].c>=10;
 /* ================= 音 ================= */
 let AC=null,master=null,bgmOn=true,curBgm=null,seq=null;
 try{bgmOn=localStorage.getItem('ns_bgm')!=='0';}catch(e){}
-function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.16;master.connect(AC.destination);}catch(e){AC=null;}}
+function audioInit(){keepAwake();if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.16;master.connect(AC.destination);}catch(e){AC=null;}}
 function tone(f,t0,d,type,vol,dest){if(!AC||!f)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(dest||master);o.start(t0);o.stop(t0+d+.02);}
 const SF={cur:[[880,.04]],sel:[[660,.05],[990,.06]],cancel:[[440,.05],[330,.06]],ok:[[784,.07],[1047,.07],[1319,.12]],ng:[[220,.12,'sawtooth'],[165,.2,'sawtooth']],hit:[[200,.05],[120,.08]],hurt:[[150,.1,'sawtooth'],[90,.15,'sawtooth']],enc:[[523,.06],[659,.06],[784,.06],[1047,.1]],win:[[523,.1],[659,.1],[784,.1],[1047,.32]],lvl:[[784,.08],[880,.08],[988,.08],[1175,.08],[1319,.35]],heal:[[523,.08],[784,.08],[1047,.16]],chest:[[659,.08],[784,.08],[1047,.22]],step:[[120,.03,'triangle']],door:[[330,.06],[262,.1]]};
 function sfx(n){if(!AC)return;let t=AC.currentTime+.01;(SF[n]||[]).forEach(([f,d,ty])=>{tone(f,t,d+.05,ty||'square',.5);t+=d;});}
@@ -404,6 +404,11 @@ setInterval(()=>{if(!seq||!AC)return;const s=seq,tr=s.tr,ah=AC.currentTime+.3;
 function bgmBtnUpd(){$('bgmBtn').textContent=bgmOn?'♪ON':'♪OFF';}
 $('bgmBtn').onclick=e=>{e.stopPropagation();audioInit();bgmOn=!bgmOn;try{localStorage.setItem('ns_bgm',bgmOn?'1':'0');}catch(e){}bgmBtnUpd();const n=curBgm;curBgm=null;if(bgmOn)bgm(n);else{const k=n;bgm(null);curBgm=k;}};
 document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume();});
+/* 画面スリープ防止（Wake Lock）：遊んでいる間は画面を消さない。タブを離れると自動で外れるので、戻ったら取り直す */
+let wakeLock=null,wakeBusy=false,wantWake=false;
+async function keepAwake(){wantWake=true;if(wakeLock||wakeBusy||document.hidden||!('wakeLock' in navigator))return;wakeBusy=true;
+  try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;});}catch(e){wakeLock=null;}wakeBusy=false;}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wantWake)keepAwake();});
 
 /* ================= 描画ユーティリティ ================= */
 function shade(h,a){const n=parseInt(h.slice(1),16);const r=clamp((n>>16)+a,0,255),g=clamp(((n>>8)&255)+a,0,255),b=clamp((n&255)+a,0,255);return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
