@@ -618,7 +618,7 @@ function choose(items,opt={}){return new Promise(res=>{const mn=$('menu');mn.inn
   handler=a=>{if(a==='up'){sel=(sel+items.length-1)%items.length;up();sfx('cur');}else if(a==='down'){sel=(sel+1)%items.length;up();sfx('cur');}else if(a==='a')fin(sel);else if(a==='b'&&opt.cancel!==false)fin(-1);else if(/^k[1-9]$/.test(a)&&+a[1]<=items.length)fin(+a[1]-1);};});}
 const yesno=async q=>{say(q);return (await choose(['はい','いいえ'],{title:'えらぶ'}))===0;};
 function panel(build,btn='とじる'){return new Promise(res=>{const box=$('quiz');box.innerHTML='';showBottom('quiz');const p=el('div','panel');build(p);box.appendChild(p);const qb=el('div','qb');const b=el('button',null,btn);qb.appendChild(b);box.appendChild(qb);
-  const fin=()=>{handler=null;sfx('sel');res();};b.onclick=e=>{e.stopPropagation();fin();};handler=a=>{if(a==='a'||a==='b')fin();else if(a==='up')p.scrollTop-=40;else if(a==='down')p.scrollTop+=40;};});}
+  let done=false;const fin=()=>{if(done)return;done=true;handler=null;sfx('sel');box.innerHTML='';showBottom(scene==='battle'?'quiz':'pad');res();};b.onclick=e=>{e.stopPropagation();fin();};handler=a=>{if(a==='a'||a==='b')fin();else if(a==='up')p.scrollTop-=40;else if(a==='down')p.scrollTop+=40;};});}
 
 /* ================= 出題UI ================= */
 function checkIn(v,q){
